@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Форма — ПІБ та №о/с</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f5f7fb; padding:40px; }
+    .card { background:white; max-width:480px; margin:0 auto; padding:24px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,.06); }
+    label { display:block; margin:12px 0 6px; font-weight:600; }
+    input { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:15px; }
+    button { margin-top:16px; width:100%; padding:10px 12px; background:#0366d6; color:white; border:none; border-radius:6px; font-size:16px; cursor:pointer; }
+    button:active { transform:translateY(1px); }
+    .hint { margin-top:12px; color:#4b5563; font-size:14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Введіть дані</h2>
+    <label for="pib">ПІБ</label>
+    <input id="pib" type="text" placeholder="Прізвище Ім'я По-батькові" />
+
+    <label for="account">№о/с</label>
+    <input id="account" type="text" placeholder="Номер особового рахунку" />
+
+    <button id="fillBtn">Заповнити</button>
+    <div class="hint">Натисніть «Заповнити», щоб підставити приклад даних.</div>
+  </div>
+
+  <script>
+    const BACKEND_URL = (window.BACKEND_URL || '/api/save');
+
+    document.getElementById('fillBtn').addEventListener('click', function(){
+      document.getElementById('pib').value = 'Іванов Іван Іванович';
+      document.getElementById('account').value = '12345678901234';
+    });
+
+    function showHint(text, ok = true){
+      const hint = document.querySelector('.hint');
+      hint.textContent = text;
+      hint.style.color = ok ? '#065f46' : '#b91c1c';
+    }
+
+    // send form to backend
+    async function sendForm(){
+      const pib = document.getElementById('pib').value.trim();
+      const account = document.getElementById('account').value.trim();
+      if(!pib || !account){ showHint('Будь ласка, заповніть обидва поля.', false); return; }
+
+      try{
+        const res = await fetch(BACKEND_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pib, account })
+        });
+        const json = await res.json();
+        if(res.ok) showHint('Дані збережено (' + (json.id || 'OK') + ').');
+        else showHint('Помилка: ' + (json.error || res.statusText), false);
+      }catch(e){ showHint('Не вдалось підключитись до сервера.', false); }
+    }
+
+    document.getElementById('fillBtn').insertAdjacentHTML('afterend', '<button id="sendBtn">Відправити</button>');
+    document.getElementById('sendBtn').style.marginTop = '8px';
+    document.getElementById('sendBtn').addEventListener('click', sendForm);
+  </script>
+</body>
+</html>
